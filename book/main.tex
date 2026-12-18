@@ -1,0 +1,64 @@
+% Graduation project book: Tajweed Teacher
+% Build:  latexmk          (uses .latexmkrc -> XeLaTeX, output in build/)
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ---------- Page and fonts ----------
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=3cm,right=2.5cm]{geometry}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{english}
+\setotherlanguage{arabic}
+\setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\newfontfamily\arabicfont[Script=Arabic,Scale=1.1]{Noto Naskh Arabic}
+
+% ---------- Packages ----------
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{booktabs,tabularx,array,longtable}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{multicol}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\usepackage[backend=bibtex,style=ieee]{biblatex}
+\addbibresource{references.bib}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Helpers ----------
+% Arabic inline text: \ar{...}
+\newcommand{\ar}[1]{\textarabic{#1}}
+% Marks a claim that still needs a real source. Remove before submission.
+\newcommand{\needcite}{\textcolor{red}{\textsuperscript{[citation needed]}}}
+% Marks text the team still has to write or confirm.
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+% ---------- Title page data (edit here) ----------
+\newcommand{\projecttitle}{Tajweed Teacher: An AI-Powered Mobile App\\for Quran Recitation and Tajweed Checking}
+\newcommand{\projecttitlear}{معلّم التجويد}
+\newcommand{\department}{\todo{Department name}}
+\newcommand{\program}{\todo{Program name}}
+\newcommand{\academicyear}{2026 -- 2027}
+
+\begin{document}
+
+\pagenumbering{roman}
+\input{frontmatter/titlepage}
+\input{frontmatter/acknowledgments}
+\input{frontmatter/abstract}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+
+\pagenumbering{arabic}
+\input{chapters/ch1-introduction}
+\input{chapters/ch2-literature-review}
+
+\printbibliography[heading=bibintoc,title={References}]
+
+\end{document}
