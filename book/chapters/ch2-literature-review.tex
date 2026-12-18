@@ -1,0 +1,284 @@
+\chapter{Literature Review}
+\label{ch:literature}
+
+% Every study and number in this chapter was checked against its source on 2026-12-18.
+% Keep it that way: add a study only after reading it, with a real entry in references.bib.
+
+Tajweed has traditionally been learned from a qualified teacher who listens to the learner and
+corrects each mistake. As the number of learners grows, the number of teachers is not enough for
+daily practice, which has motivated a long line of work on automatic tajweed checking
+\cite{alharere2023mispronunciation}. A recent critical review of the research, digital platforms,
+and commercial tools of the past twenty years finds that most systems adapt automatic speech
+recognition (ASR), which emphasizes \emph{which words} were said over \emph{how} they were said.
+The same review reports that these systems rely on biased datasets and rarely give feedback that
+helps the learner improve, and it argues for approaches that use the fixed Quranic text and the
+well-defined rules of tajweed as knowledge \cite{alkharusi2025critical}.
+
+This chapter reviews the state of the art across five dimensions that are essential to automatic
+tajweed feedback:
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Tajweed rules and their computational representation}
+        (Section~\ref{sec:lr-rules}): how the expected pronunciation of the text is written down so
+        that a program can check it;
+  \item \textbf{Speech recognition for Quranic recitation} (Section~\ref{sec:lr-asr}): recognizing
+        what was recited and when, from early classifiers to large pretrained models;
+  \item \textbf{Mispronunciation detection and tajweed assessment}
+        (Section~\ref{sec:lr-mdd}): judging how each sound was produced, including the first open
+        benchmarks for Quranic recitation;
+  \item \textbf{Datasets} (Section~\ref{sec:lr-data}): the recitation data available for training
+        and evaluation;
+  \item \textbf{Existing Quran learning apps} (Section~\ref{sec:lr-apps}): what current tools offer
+        learners.
+\end{itemize}
+
+\noindent Finally, Section~\ref{sec:lr-gap} compares the reviewed work and defines the gap
+addressed by this project.
+
+% ------------------------------------------------------------------
+\section{Tajweed Rules and Their Computational Representation}
+\label{sec:lr-rules}
+
+\subsection{What a Tajweed Checker Has to Judge}
+Tajweed dictates the precise articulation of every phoneme, including rules for elongation
+(\ar{المد}), nasalization in \ar{الإدغام} (idgham), \ar{الإخفاء} (ikhfaa) and \ar{الإقلاب}
+(iqlab), and the bouncing sound of \ar{القلقلة} (qalqala) \cite{elkheir2025iqraeval}. These rules
+are of different kinds. Some change \emph{which} sound is produced, such as the merging of a letter
+into the next in idgham. Some change \emph{how} a sound is produced, such as nasalization or the
+echo of qalqala. Others are about \emph{duration}, such as the number of counts a madd is held.
+A checker therefore needs more than a list of words: it needs, for every position in the text, the
+expected sound, its expected qualities, and its expected length.
+
+\subsection{From Text to Expected Sounds}
+Because the Quranic text is fixed, the expected pronunciation can be computed in advance. A
+grapheme-to-phoneme converter (a \emph{phonemizer}) turns the written text into the sequence of
+sounds a correct reciter would produce. Phoneme sets designed for Modern Standard Arabic do not
+capture tajweed: the phoneme set used in the Iqra'Eval shared task has 62 phonemes that cover the
+sounds of MSA, including gemination, and was built from a phonetizer optimized for speech
+synthesis \cite{elkheir2025iqraeval}.
+
+The \emph{Qur'anic Phonemizer} \cite{ibrahim2025phonemizer}, which this project uses, was designed
+for the Quran in the recitation of Hafs. It uses a configurable inventory of 71 symbols that encodes
+tajweed rules such as idgham, iqlab and ikhfaa directly in the phoneme sequence, and it annotates
+each letter with the tajweed rules that apply to it. Abdelfattah et~al.\
+\cite{abdelfattah2025muaalem} took a related approach with their \emph{Quran Phonetic Script}, an
+11-level script with a phoneme level (letters with short and long vowels) and a level for the
+articulation characteristics (\ar{الصفات}) of every phoneme.
+
+\subsection{Stopping and Context}
+Many tajweed rules depend on context. Rules such as idgham can apply across word boundaries
+\cite{alkharusi2025critical}, and the expected sounds at the end of a word change when the reciter
+stops on it. The Qur'anic Phonemizer supports these stop-and-start (\ar{الوقف والابتداء})
+transformations \cite{ibrahim2025phonemizer}. For a checker, this means the expected sounds of a
+passage can only be fixed once it is known where the learner actually stopped.
+
+% ------------------------------------------------------------------
+\section{Speech Recognition for Quranic Recitation}
+\label{sec:lr-asr}
+
+\subsection{Early Approaches}
+Early systems treated tajweed checking as a classification task on hand-crafted audio features.
+SMARTAJWEED, for example, recognizes tajweed rules using a support vector machine and a threshold
+scoring system \cite{alagrami2020smartajweed}. Al Harere and Al Jallad observed that most earlier
+work used small private datasets of short verses, so results could not be compared
+\cite{alharere2023recognition}. They proposed an end-to-end model, a CNN and bidirectional GRU
+encoder trained with the Connectionist Temporal Classification (CTC) objective and decoded with
+beam search, and trained it on the public Ar-DAD dataset, which covers 37 chapters recited by 30
+reciters. They reported a word error rate (WER) of 8.34\% and a character error rate of 2.42\%
+\cite{alharere2023recognition}.
+
+\subsection{Pretrained Speech Models}
+Self-supervised models learn speech representations from large amounts of unlabelled audio and are
+then fine-tuned on a small labelled set. wav2vec~2.0 masks the speech input and learns by solving a
+contrastive task, and with only ten minutes of labelled data it reached a WER of 4.8\%/8.2\% on the
+LibriSpeech clean/other test sets \cite{baevski2020wav2vec2}. HuBERT predicts cluster labels for
+masked regions and matches or improves on wav2vec~2.0 \cite{hsu2021hubert}. Whisper instead is
+trained on 680{,}000 hours of transcribed multilingual audio and transfers to new benchmarks without
+fine-tuning \cite{radford2023whisper}.
+
+For Quranic recitation, Hossain et~al.\ \cite{hossain2026comparative} fine-tuned wav2vec~2.0,
+HuBERT and XLS-R on more than 870 hours of professional and user recitations. Their best
+configuration reached a WER of 0.08 on the EveryAyah subset and 0.11 on combined EveryAyah and
+Tarteel data, compared with 0.163 for a Citrinet baseline. Wav2Vec2-XLSR-53 gave the strongest
+representation, and training on text \emph{without} diacritics gave the best results. The authors
+note that phoneme-aware models are still needed for tajweed-sensitive applications
+\cite{hossain2026comparative}. This shows that recognizing \emph{which words} were recited is close
+to solved for clean recitation, while judging \emph{how} they were recited is not.
+
+\subsection{Alignment and Word Timing}
+CTC \cite{graves2006ctc} lets a network be trained on audio and its transcript without knowing
+where each sound starts and ends, and the trained model can then align the transcript with the
+audio. Forced aligners such as the Montreal Forced Aligner \cite{mcauliffe2017mfa} do the same with
+a known text. Because the text of each ayah is known in advance, alignment gives the time of each
+word and sound in the recitation, which is the basis for showing a note on the exact word and for
+measuring durations such as madd.
+
+\subsection{Live Recognition}
+Checking words while the learner recites requires recognition with low delay on a continuous audio
+stream. The critical review by Al-Kharusi et~al.\ lists streaming ASR, for example with the RNN
+Transducer, as the approach for live tajweed feedback and low-latency use \cite{alkharusi2025critical}.
+In this project, live checking is limited to the words (Module~1), and the slower tajweed analysis
+runs after each stop (Module~2).
+
+% ------------------------------------------------------------------
+\section{Mispronunciation Detection and Tajweed Assessment}
+\label{sec:lr-mdd}
+
+\subsection{Mispronunciation Detection and Diagnosis}
+Computer-Aided Pronunciation Training (CAPT) systems and their core component, Mispronunciation
+Detection and Diagnosis (MDD), detect where a learner's pronunciation differs from the expected one
+and say what was produced instead \cite{elkheir2023review}. A common approach recognizes the
+phonemes the learner actually produced and compares them with the expected (canonical) phonemes.
+Leung et~al.\ \cite{leung2019cnnrnnctc} trained such a recognizer end to end with a CNN-RNN-CTC
+model. For Arabic, Algabri et~al.\ \cite{algabri2022mdd} detected mispronunciations of non-native
+speakers and generated articulatory-level feedback, using a corpus of learners from 20
+nationalities.
+
+\subsection{Scoring and Confidence}
+The Goodness of Pronunciation (GOP) score of Witt and Young \cite{witt2000gop} rates each phone by
+how well the audio matches the expected phone compared with the other phones, and flags phones
+whose score is below a threshold. Scores of this kind give a measure of how certain the system is,
+which matters for honest feedback: a low-confidence detection should be presented differently from
+a high-confidence one.
+
+\subsection{Tajweed-Specific Detection}
+Al Harere and Al Jallad \cite{alharere2023mispronunciation} used the QDAT dataset of more than 1500
+correct and incorrect recitations of three rules (separate stretching, tight noon, and hiding) and
+reported that an LSTM model outperformed traditional machine learning, with accuracies of 96\%,
+95\% and 96\% for the three rules. Each rule was treated as a separate classification task on a
+short recording.
+
+Abdelfattah et~al.\ \cite{abdelfattah2025muaalem} built a largely automated pipeline that collects
+expert recitations, splits them at pause points, and verifies the transcripts, producing 848 hours
+of audio (286K annotated utterances). They trained a multi-level CTC model on their Quran Phonetic
+Script and reported an average phoneme error rate of 0.21\% on their test set and 1.94\% on
+\texttt{qdat\_bench}, a benchmark of 159 samples of real recitation errors covering ghunnah,
+qalqalah and madd, with a tajweed F1 score of 75.8\%.
+
+\subsection{Open Benchmarks for Quranic Recitation}
+El Kheir et~al.\ \cite{elkheir2025quranmb} released QuranMB.v1, the first public test set for
+mispronunciation detection using Quranic recitation as a case study. It contains about 2.2 hours of
+speech from 18 native Arabic speakers reading 98 verses while deliberately producing common
+errors. Their baseline models all scored an F1 of at most about 30\%.
+
+The Iqra'Eval 2025 shared task \cite{elkheir2025iqraeval} built on this benchmark. It framed the
+task as phoneme recognition: given a recording and its reference text, systems predict the
+phonemes that were actually pronounced. Training data included about 79 hours of read MSA speech
+and 52 hours of synthetic speech, half of it with deliberately introduced mispronunciations. Of 29
+registered teams, 11 were ranked on the leaderboard. Most built on large pretrained encoders such as
+Whisper, wav2vec~2.0, XLS-R or Wav2Vec2-BERT \cite{elkheir2025iqraeval, mansour2025metapseud},
+and some placed a lightweight transformer on top of a frozen encoder to reduce cost
+\cite{daoud2025shallow}. The best system reached an F1 of 0.4726, against 0.4414 for the
+strongest baseline \cite{elkheir2025iqraeval}. Two points matter for this project: the benchmark
+uses MSA-style reading of Quranic text rather than full tajweed recitation, and even under this
+simpler setting the best detection F1 is below 0.5.
+
+% ------------------------------------------------------------------
+\section{Datasets}
+\label{sec:lr-data}
+
+Table~\ref{tab:lr-datasets} summarizes the public data reviewed. The large datasets contain
+correct recitations by expert reciters, which suit training a recognizer. Data with learners'
+\emph{mistakes}, which is what a tajweed checker must detect, is much smaller.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Public datasets for Quranic recitation, as reported by their sources.}
+\label{tab:lr-datasets}
+\begin{tabularx}{\linewidth}{>{\raggedright}p{2.5cm} >{\raggedright}p{3.6cm} >{\raggedright}p{3.2cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Dataset} & \textbf{Content} & \textbf{Size} & \textbf{Main use} \\
+\midrule
+EveryAyah \cite{tarteel2022everyayah} & Verses by many reciters with diacritized text & 234{,}732 clips (187{,}785 train) & Training recognizers on correct recitation \\
+Ar-DAD \cite{lataifeh2020ardad} & 30 reciters, 37 chapters, plus imitators & 15{,}810 clips, plus 397 imitation clips & Recognition, speaker identification \\
+QDAT \cite{alharere2023mispronunciation} & Correct and incorrect recitation of 3 rules & More than 1500 recordings & Rule classification \\
+Abdelfattah et~al.\ \cite{abdelfattah2025muaalem} & Expert recitations split at pauses; \texttt{qdat\_bench} & 848 hours; 159 benchmark samples & Phoneme and tajweed error detection \\
+QuranMB.v1 \cite{elkheir2025quranmb} & 98 verses read with deliberate errors & About 2.2 hours, 18 speakers & Mispronunciation test set \\
+Iqra'Eval 2025 \cite{elkheir2025iqraeval} & Read MSA speech and synthetic errors & About 79 hours real, 52 hours synthetic & Mispronunciation training \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ------------------------------------------------------------------
+\section{Existing Quran Learning Apps}
+\label{sec:lr-apps}
+
+Table~\ref{tab:lr-apps} compares the apps reviewed, based on their official pages. Tarteel's help
+center states that it detects missed, incorrect and extra words, and optionally diacritic mistakes,
+but that it does not check tajweed rules, so a tajweed rule is never the reason for a detected
+mistake \cite{tarteel2026support}. Several newer apps claim tajweed feedback. Qari AI lists ikhfaa,
+idgham, qalqalah, madd, tafkheem and tarqeeq, and ghunnah among the rules it detects
+\cite{qariai2026}. Tilawa describes itself as a recitation checker and tajweed tutor that corrects
+the learner word by word \cite{tilawa2026}. Hifz AI states that it runs Whisper on the device to
+highlight mistakes in real time \cite{hifzai2026}. We did not find a published evaluation of the
+tajweed accuracy of any of these apps, so their tajweed claims could not be verified.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Comparison of existing Quran learning apps, from their official pages (accessed
+December 2026). ``Claimed'' means stated by the vendor with no published evaluation.}
+\label{tab:lr-apps}
+\begin{tabularx}{\linewidth}{>{\raggedright}p{2.2cm} >{\raggedright}p{2.6cm} >{\raggedright}p{3.0cm} >{\raggedright}p{2.2cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{App} & \textbf{Word checking} & \textbf{Tajweed checking} & \textbf{Memori\-zation} & \textbf{Published evaluation} \\
+\midrule
+Tarteel \cite{tarteel2026support} & Yes (missed, incorrect, extra words) & No, per its help center & Yes & Not found \\
+Tilawa \cite{tilawa2026} & Yes, word by word & Claimed & Yes & Not found \\
+Qari AI \cite{qariai2026} & Not stated & Claimed (rule list) & Not stated & Not found \\
+Hifz AI \cite{hifzai2026} & Yes, real time & Claimed & Yes & Not found \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ------------------------------------------------------------------
+\section{Comparative Summary and Research Gap}
+\label{sec:lr-gap}
+
+Table~\ref{tab:lr-summary} compares the main reviewed work with the proposed system.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Comparison of reviewed work with the proposed system.}
+\label{tab:lr-summary}
+\begin{tabularx}{\linewidth}{>{\raggedright}p{2.5cm} >{\raggedright}p{2.6cm} >{\raggedright}p{3.1cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Work} & \textbf{Task} & \textbf{Result reported} & \textbf{Key limitation} \\
+\midrule
+Alagrami \& Eljazzar \cite{alagrami2020smartajweed} & Tajweed rule recognition & SVM and threshold scoring & Hand-crafted features; per-rule classification \\
+Al Harere \& Al Jallad \cite{alharere2023recognition} & Word recognition & 8.34\% WER on Ar-DAD & Words only; no tajweed \\
+Al Harere \& Al Jallad \cite{alharere2023mispronunciation} & 3 tajweed rules & 95--96\% accuracy & Three rules, isolated recordings \\
+Hossain et~al.\ \cite{hossain2026comparative} & Word recognition & 0.08 WER on EveryAyah & Words only; authors call for phoneme-aware models \\
+Abdelfattah et~al.\ \cite{abdelfattah2025muaalem} & Phoneme and tajweed errors & 75.8\% tajweed F1 on 159 samples & Small benchmark of real errors \\
+Iqra'Eval 2025 \cite{elkheir2025iqraeval} & Phoneme-level MDD & Best F1 0.4726 & MSA-style reading, not full tajweed \\
+Tarteel \cite{tarteel2026support} & App: word checking & No published accuracy & No tajweed checking \\
+Tajweed apps \cite{tilawa2026, qariai2026, hifzai2026} & App: tajweed feedback & No published accuracy & Claims cannot be verified \\
+\midrule
+Proposed system & Live word checking and rule-level tajweed feedback in a learning app & To be measured (Chapter~4) & --- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The reviewed work shows a clear divide. Research on Quranic recitation has made word recognition
+accurate for clean recitation \cite{hossain2026comparative}, and phoneme-level detection of
+tajweed mistakes is improving, but the first open benchmarks show it is far from solved
+\cite{elkheir2025quranmb, elkheir2025iqraeval}. Rule-level studies usually cover a few rules on
+isolated recordings \cite{alharere2023mispronunciation}. On the app side, the most widely used app
+checks words but not tajweed \cite{tarteel2026support}, and the apps that claim tajweed checking
+publish no evaluation. Existing systems also rarely turn a detected mistake into feedback the
+learner can act on \cite{alkharusi2025critical}.
+
+Based on the reviewed work, this project combines, in one app:
+
+\begin{enumerate}[leftmargin=*]
+  \item live checking of each word as it is recited, with missed and wrong words shown immediately;
+  \item rule-level tajweed notes on the exact word, computed from tajweed-aware expected phonemes
+        \cite{ibrahim2025phonemizer}, each with a confidence level, and ``not assessed'' instead of
+        ``correct'' when the model cannot judge reliably;
+  \item a direct link from each mistake to a lesson and practice for its rule, and a memorization
+        mode in which the text appears only as it is recited correctly;
+  \item a published evaluation of the accuracy of both modules, reviewed by a tajweed teacher, so
+        that the app's feedback can be trusted to the degree it was measured.
+\end{enumerate}

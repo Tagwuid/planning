@@ -1,0 +1,236 @@
+% Section of Chapter 1: the features the team chose and why.
+% Source: the user stories (Stories/01-06) and the decision log (Tajweed Decisions.md).
+% Items marked "to be decided" are open questions in the stories; update them when decided.
+
+\section{Main Features}
+\label{sec:features}
+
+The features were taken from an interactive prototype of the app and written as user stories.
+Gaps the prototype does not show, such as accounts, privacy, and what happens when checking fails,
+were added as new stories. Each feature is classified as \emph{core} (\ar{أساسي}), part of the first
+version; \emph{extra} (\ar{إضافي}), planned for later; or \emph{optional} (\ar{اختياري}).
+Table~\ref{tab:features} summarizes the core features, and the rest of this section describes each
+one together with the reasons behind the main design decisions.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Core features of the app and the AI modules each one uses.}
+\label{tab:features}
+\begin{tabularx}{\linewidth}{>{\raggedright}p{3.4cm} >{\raggedright}p{6.2cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Feature} & \textbf{What the learner does} & \textbf{AI used} \\
+\midrule
+Recitation Correction\newline \ar{تصحيح التلاوة} & Recites a range of ayahs and gets word and tajweed feedback while reading, then a report & Module 1 live; Module 2 after each stop \\
+Memorization\newline \ar{الحفظ والتسميع} & Recites from memory with the text hidden; words appear as they are recited correctly & Module 1 live; Module 2 once, if switched on \\
+Listen and Repeat\newline \ar{اسمع وكرّر} & Listens to a reciter, repeats one ayah, and sees how they did & Module 1 live; Module 2 after the ayah \\
+Lessons and Quizzes\newline \ar{الدروس والاختبارات} & Learns one rule, practices a word, takes a quiz & Module 2, for the practiced rule only \\
+Home and My Progress\newline \ar{الرئيسية وتقدّمي} & Continues where they stopped, follows a daily goal, sees weak points & None (uses saved results) \\
+App Basics\newline \ar{أساسيات التطبيق} & Creates an account, controls recordings, finds any surah & None \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ------------------------------------------------------------------
+\subsection{Recitation Correction (\ar{تصحيح التلاوة})}
+This is the main feature of the app. The learner picks a surah and a range of ayahs (the whole
+surah by default), sees a preview, and taps \emph{Start}. While they recite, the current ayah is
+highlighted and the text stays visible.
+
+\paragraph{Live word checking.}
+Each word is checked as it is said, so a missed or wrong word is highlighted immediately, before the
+ayah's tajweed result. Word mistakes look different from tajweed notes, and a word that was not
+read correctly receives no tajweed notes. \emph{Reason:} a tajweed note on a word that was not
+recited makes no sense, so words are checked before tajweed.
+
+\paragraph{Tajweed after each stop.}
+Each time the learner stops, to breathe or at the end of an ayah, the recited part is sent for
+tajweed checking, and its result appears a few seconds later while the learner keeps reading. Each
+ayah is then shown in one of three states: green for no notes, yellow for a possible mistake, and
+red for a high-confidence mistake. An ayah that is still being checked is never shown as green.
+\emph{Reason:} readers want results as they read, but must never mistake ``not checked yet'' for
+``correct''.
+
+\paragraph{Natural recitation.}
+The app detects the end of an ayah by itself: it waits for silence, then confirms from the live word
+check that the ayah's last word was said, so a breath in the middle of an ayah does not end it.
+Tapping an ayah is a backup. The learner can stop at the end of an ayah or join it to the next, and
+the unit that is analyzed is the part \emph{from one stop to the next}, which may cover part of an
+ayah or several ayahs. The rules checked follow where the learner actually stopped: for example,
+the \ar{قلقلة} at the end of \ar{أَحَدٌ} is expected only if they stopped there. Going back a few
+words to continue after a stop is not counted as a mistake. \emph{Reason:} the checking must follow
+the way people really recite, and in tajweed the correct pronunciation depends on where the reciter
+stops.
+
+\paragraph{The report.}
+When the learner taps \emph{Finish}, they get a report with the passage, the duration, the number of
+notes, and the share of words without notes. Words with notes are highlighted in the text and
+listed below it, and each note shows the word, the rule, the problem, and its confidence (low,
+medium or high). Missed and wrong words lower the score. Low-confidence notes are shown as
+suggestions and do not lower it, and a rule the AI could not judge is shown as ``not assessed'',
+never as correct. The report always says that automatic feedback can be wrong. Every note is saved
+with its confidence, so the cut-off between ``suggestion'' and ``mistake'' can be changed later
+without analyzing the audio again. \emph{Reason:} the score must be fair to the learner, and the
+system must be honest about what it does not know.
+
+\paragraph{From a note to practice.}
+Opening a note shows the rule, the word, the problem, how to pronounce it, and the confidence. From
+the note, the learner can hear the word recited correctly, or open the practice step of that rule's
+lesson directly on the word they got wrong.
+
+\paragraph{When checking fails.}
+If the audio is too noisy, the app asks the learner to recite that ayah again. If the connection is
+lost, the app says that words are not being checked at the moment, the learner can keep reciting,
+and the checks catch up when the connection returns. If the analysis fails, that ayah shows
+``couldn't check'' with a retry option, results from the other ayahs are kept, and an unchecked
+ayah is not counted in the report.
+
+\paragraph{The session.}
+The learner starts and closes the session with \emph{Start}, \emph{Finish} and \emph{Cancel}.
+Cancelling shows no report and saves nothing. If the learner leaves the app before the report is
+ready, it is waiting when they come back. Only finished sessions count toward progress and the daily
+goal. \emph{Reason:} the learner decides when they are done.
+
+% ------------------------------------------------------------------
+\subsection{Memorization (\ar{الحفظ والتسميع})}
+The learner first studies the ayahs, with the option to hide all the text and reveal single words
+by tapping them. When they recite from memory, they see only the layout of the ayahs, with no words.
+Each word appears once it is recited correctly, so the text is never revealed ahead of them. A word
+that is said wrong or skipped stays hidden and is marked as a mistake immediately. If the learner is
+stuck, a hint button reveals the next word, and the ayah is recorded as ``needed help''.
+
+Because the words were checked during the recitation, the result is ready as soon as the learner
+finishes. It shows the share of ayahs recited correctly, marks each ayah as good (\ar{جيدة}) or
+needing review (\ar{راجع}), and lists each mistake with its type: a missing word, a repeated word,
+or a possible substitution. The learner can then repeat only the ayahs marked for review or
+``needed help''.
+
+\paragraph{Tajweed is optional here.}
+A tajweed switch, off by default, lets the learner also have their tajweed checked once, after they
+finish. Its notes appear separately a little later and do not affect the memorization result.
+\emph{Reason:} in memorization the focus is the words.
+
+\paragraph{Memorization levels.}
+Every ayah result is saved with its date, and each ayah has a level (Figure~\ref{fig:levels}). An
+ayah becomes \emph{Good} after it is recited correctly once without hints, and \emph{Strong} after
+it is recited correctly without hints on three different days since its last mistake. A mistake in
+the latest test moves it to \emph{Review} (\ar{راجع}), and the next correct recitation makes it
+Good again. A memorized ayah also becomes due for review after 7 days if it is Good, or 30 days if
+it is Strong. Using a hint does not change the level. The values 3, 7 and 30 are starting values
+that are easy to change. \emph{Reason:} the model is simple at first, and it is honest about
+forgetting: an ayah can be lost both through a mistake and through time.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  st/.style={draw, rounded corners=3pt, minimum width=2.3cm, minimum height=0.9cm, align=center, font=\small},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  lbl/.style={font=\scriptsize, align=center}
+]
+\node[st] (new) {New};
+\node[st, right=2.6cm of new] (good) {Good};
+\node[st, right=2.6cm of good] (strong) {Strong};
+\node[st, below=1.8cm of good] (rev) {Review\\\ar{راجع}};
+\draw[arr] (new) -- node[lbl, above]{correct once,\\no hints} (good);
+\draw[arr] (good) -- node[lbl, above]{correct on 3\\different days} (strong);
+\draw[arr] (good.south west) to[bend right=15] node[lbl, left]{mistake} (rev.north west);
+\draw[arr] (strong.south) |- node[lbl, pos=0.25, right]{mistake} (rev.east);
+\draw[arr] (rev.north) -- node[lbl, right]{correct} (good.south);
+\end{tikzpicture}
+\caption{Memorization levels of an ayah. Good and Strong ayahs count as memorized and become due
+for review after 7 and 30 days.}
+\label{fig:levels}
+\end{figure}
+
+% ------------------------------------------------------------------
+\subsection{Listen and Repeat (\ar{اسمع وكرّر})}
+The learner chooses one ayah, listens to a reciter as often as they like, optionally at
+0.75$\times$ speed, and then records themselves repeating it while the text stays visible. The
+reciter's audio stops when recording starts, so it is not recorded together with the learner's
+voice. Words are checked live, as in Recitation Correction, and the result highlights the words
+with mistakes and gives counts for each rule, such as ``\ar{المد}: 2 of 3 correct''. These counts
+replace the prototype's percentages. \emph{Reason:} real counts can be explained to the learner;
+a percentage cannot. For now there is one reciter for everyone, and choosing part of a long ayah is
+planned, which requires reciter audio with the start and end time of every word.
+
+% ------------------------------------------------------------------
+\subsection{Lessons and Quizzes (\ar{الدروس والاختبارات})}
+Each lesson teaches one tajweed rule in five steps that the learner can move between freely: the
+rule (\ar{القاعدة}) with an example ayah, listening (\ar{استمع}) to the example, the point of
+articulation (\ar{المخرج}) with a drawing and the letter's qualities, practice (\ar{تدرّب}), and a
+quiz (\ar{اختبار}). The prototype contains six lessons:
+
+\begin{multicols}{2}
+\begin{itemize}[leftmargin=*]
+  \item \ar{الإخفاء الحقيقي}
+  \item \ar{الإخفاء الشفوي}
+  \item \ar{المد الطبيعي}
+  \item \ar{غنة النون المشددة}
+  \item \ar{القلقلة}
+  \item \ar{مخرج العين والحاء}
+\end{itemize}
+\end{multicols}
+
+In practice, the learner records the lesson's word, or the word they got wrong if they came from a
+note, and only the rule being practiced is checked. Quiz questions have three choices, and after
+each answer the learner sees whether it was right, the correct answer, and why. Completed lessons
+are marked, and retaking a quiz never un-completes a lesson. When a lesson counts as complete, how
+many quiz questions each lesson has, and which lessons are added after the first six are still
+being decided. Because this is Quran content, the lessons are to be checked against a trusted book
+and approved by a tajweed teacher.
+
+% ------------------------------------------------------------------
+\subsection{Home and My Progress (\ar{الرئيسية وتقدّمي})}
+The home screen gives access to every activity and shows \emph{Continue reading} (\ar{تابع القراءة}),
+which takes the learner back to the surah and ayah where they stopped, or suggests \ar{الفاتحة} if
+they have not started. It also shows the daily goal (\ar{هدف اليوم}): minutes practiced today out of
+a goal the learner can change, which restarts each day in the learner's local time.
+
+\emph{My Progress} (\ar{تقدّمي}) shows the number of practice sessions and completed lessons and a
+chart of the last seven days, in which a day without practice is empty rather than zero. It shows
+up to three weak points (\ar{أكثر ما يحتاج تركيزًا}), the rules the learner gets wrong most, and a
+suggested lesson. Low-confidence notes and ``not assessed'' checks do not count toward weak points,
+and a rule appears only after enough attempts, so a single mistake does not make it a weak point.
+\emph{Reason:} weak points must reflect real, repeated mistakes, not the AI's uncertainty.
+
+% ------------------------------------------------------------------
+\subsection{App Basics (\ar{أساسيات التطبيق})}
+\paragraph{Platform and language.}
+The app is a mobile app for Android and iPhone, built with React Native, in Arabic and right to
+left. \emph{Reason:} the team chose a mobile app for reliable recording.
+
+\paragraph{Accounts.}
+The learner creates an account or signs in before starting, and their results, memorization,
+lessons and goal follow them to a new phone. \emph{Reason:} progress must be saved and not lost
+when changing phones.
+
+\paragraph{Privacy of recordings.}
+The learner is told what happens to their recordings before the first one, nobody else can hear
+them without permission, and the learner can delete their account and everything saved with it.
+Recordings are kept only until they are checked, and are deleted automatically at most one day
+after they are recorded. \emph{Reason:} recordings are private by default; checking and retries
+need them only for a short time. Later, learners may choose to share their recordings to help
+improve the AI; sharing will be off by default.
+
+\paragraph{The right rules.}
+The app states that it checks the recitation of \ar{حفص عن عاصم}, the text used by the prototype,
+and the Quran text comes from a trusted source and is never edited by hand. Where more than one way
+is accepted, such as four or five counts in \ar{المد المنفصل}, none is marked as wrong. On first use,
+the app explains briefly what it does and that it does not replace a teacher.
+
+% ------------------------------------------------------------------
+\subsection{Features Planned for Later}
+The following features are part of the prototype or were proposed by the team, but are not in the
+first version:
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Extra features} (\ar{إضافي}): similar ayahs (\ar{المتشابهات}), which warns the learner
+        when a mistake is in an ayah that resembles another; a makhraj simulator
+        (\ar{محاكي المخارج}); a tree of tajweed rules (\ar{شجرة الأحكام}); a daily exercise built from
+        the learner's weak points (\ar{تمرين اليوم}); search by rule (\ar{البحث بالأحكام}); and voice
+        comparison with the reciter (\ar{مقارنة الصوت}).
+  \item \textbf{Optional feature} (\ar{اختياري}): teacher review and ijazah (\ar{مراجعة المعلّم
+        والإجازة}), in which accounts with the teacher role review learners' recitations.
+  \item \textbf{Smaller additions:} hearing one's own recording after the reciter, choosing between
+        reciters, and a daily reminder.
+\end{itemize}

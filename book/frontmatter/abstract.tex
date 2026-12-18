@@ -1,0 +1,19 @@
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+Tajweed is the set of rules for reciting the Quran correctly, such as how long a vowel is held and
+how certain letters are pronounced. Most learners get feedback on their tajweed only when they
+meet a teacher, and practice alone the rest of the time. This project builds a mobile app that
+listens to a learner's recitation, checks each word as it is said, detects tajweed mistakes, shows
+them on the word where they happen, and teaches the rule behind each mistake. The app also
+supports memorization, with the text hidden while the learner recites from memory. The system
+consists of a React Native mobile app, a NestJS backend on Google Cloud, and a Python AI service
+with two modules: one that checks the words live and one that checks tajweed rules. Every result
+carries a confidence level, and a rule the AI cannot judge reliably is reported as ``not assessed''
+rather than correct. The app supports practice and does not replace a teacher.
+
+\todo{Update the abstract with the final architecture and the measured accuracy results.}
+
+\vspace{0.5cm}
+\noindent\textbf{Keywords:} Quran Recitation, Tajweed, Speech Recognition, Mispronunciation
+Detection, Mobile Application, Cloud Computing.

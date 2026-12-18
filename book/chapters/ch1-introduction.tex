@@ -1,0 +1,295 @@
+\chapter{Introduction}
+\label{ch:introduction}
+
+This chapter introduces the graduation project \emph{Tajweed Teacher} (\ar{معلّم التجويد}),
+a mobile app that listens to a learner reciting the Quran and points out word and tajweed
+mistakes. It explains the problem that motivates the work, states the aim and objectives, gives an
+overview of the proposed system, and describes the scope, methodology, requirements, and
+limitations of the project. Capabilities that are planned but not yet built or measured are
+described as such; no accuracy figures are claimed before they are measured.
+
+% ------------------------------------------------------------------
+\section{Background and Motivation}
+
+\subsection{Quran Recitation and Tajweed}
+Tajweed (\ar{التجويد}) is the set of rules for reciting the Quran correctly. It covers how each
+letter is pronounced from its point of articulation (\ar{المخرج}), the qualities of letters, how
+sounds change when letters meet, as in \ar{الإدغام} and \ar{الإخفاء}, and how long a vowel is
+held, as in the rules of \ar{المد}. Correct tajweed depends on where the reciter stops: for
+example, the echoing sound of \ar{القلقلة} on the final letter of \ar{أَحَدٌ} is expected only if
+the reciter stops on that word.
+
+This project follows the recitation of \ar{حفص عن عاصم}. Where more than one way is accepted,
+such as four or five counts in \ar{المد المنفصل}, the app does not mark either way as wrong.
+
+\subsection{How Tajweed Is Learned Today}
+Tajweed is traditionally learned from a teacher who listens to the learner and corrects mistakes
+immediately. This direct feedback is the core of the learning process. However, the number of
+tajweed teachers is not enough for daily recitation practice for every learner
+\cite{alharere2023mispronunciation}, so most learners meet a teacher only from time to time and
+practice alone the rest of the time. During solo practice, nobody hears their mistakes.
+
+\subsection{The Problem of Practicing Alone}
+A mistake that is not corrected can be repeated for weeks before a teacher hears it. This matters
+most for people memorizing the Quran, who recite the same passages many times, so an uncorrected
+mistake is also repeated many times.
+
+\subsection{Existing Quran Apps}
+Existing apps solve only part of this problem. Apps such as Tarteel can follow a recitation and
+detect missed, incorrect and extra words, but at the time of writing Tarteel does not check tajweed
+rules \cite{tarteel2026support}. A few newer apps claim to check tajweed rules
+\cite{tilawa2026, qariai2026, hifzai2026}, but we did not find a published evaluation of their
+accuracy. Chapter~\ref{ch:literature} reviews these apps in detail.
+
+\subsection{Speech Recognition as an Enabler}
+Recent speech recognition models, pretrained on large amounts of audio and fine-tuned for a
+specific task, make it practical to recognize what a reciter said and when
+\cite{baevski2020wav2vec2, radford2023whisper, hossain2026comparative}. Because the
+expected text of each ayah is already known, the system does not need to transcribe free speech:
+it needs to align the recitation with the known text and judge how each sound was produced. Open
+resources such as the QUL Mushaf text \cite{tarteel2024qul}, the Qur'anic Phonemizer
+\cite{ibrahim2025phonemizer}, and recitation datasets such as EveryAyah
+\cite{tarteel2022everyayah} make it possible to start from existing models and data instead of building everything
+from scratch.
+
+% ------------------------------------------------------------------
+\section{Problem Statement}
+
+\subsection{Lack of Feedback During Solo Practice}
+Learners spend most of their practice time without a teacher, and nothing tells them when they
+make a mistake.
+
+\subsection{Limited Tajweed Checking in Existing Tools}
+Current apps can tell a learner that a word was missed or replaced, but they do not tell them that
+a rule such as \ar{الإخفاء} or the length of a \ar{مد} was applied incorrectly.
+
+\subsection{Feedback Must Be Honest}
+Automatic feedback can be wrong. A tool that marks a recitation as correct when it could not judge
+it, or that reports an uncertain mistake as certain, can mislead the learner. The feedback must show
+how confident it is.
+
+\subsection{The Need for an Integrated Learning Tool}
+Detecting a mistake is only useful if the learner then understands the rule and practices it.
+The problem addressed by this project is the lack of an easy way to get word and tajweed feedback
+while practicing alone, connected to an explanation of the rule and a way to practice it.
+
+% ------------------------------------------------------------------
+\section{Project Aim and Objectives}
+
+\subsection{General Objective}
+The general objective is to design and build a mobile app that listens to a learner's recitation,
+checks the words live and the tajweed rules after each stop, shows each mistake on the word where
+it happens with its rule and confidence, and links it to a lesson and practice for that rule.
+
+\subsection{Mobile Application Objectives}
+To build a React Native app for Android (and later iOS) in Arabic, right to left, that records
+the recitation, shows the text with live word feedback and tajweed results, and provides the
+three main sections: Recite, Learn, and My Progress.
+
+\subsection{Backend and Cloud Objectives}
+To build a NestJS backend that manages accounts, recitation sessions, results, and progress; that
+passes audio to the AI service and returns results to the app in real time; and that runs on
+managed cloud services so the team does not maintain servers.
+
+\subsection{AI Objectives}
+To build an AI service with two modules: Module~1, which checks each word live as it is said, and
+Module~2, which checks the tajweed rules of each recited part and returns each note with its rule
+and a confidence level, or ``not assessed'' when it cannot judge reliably. To measure the accuracy
+of both modules and report the results.
+
+\subsection{Learning and Memorization Objectives}
+To provide lessons and quizzes for each tajweed rule, a memorization mode in which the text stays
+hidden until each word is recited correctly, memorization levels with review reminders, and a view
+of the learner's progress and most frequent mistakes. Table~\ref{tab:objectives} relates each
+objective to its technology.
+
+\begin{table}[ht]
+\centering
+\caption{Project objectives and corresponding technologies.}
+\label{tab:objectives}
+\begin{tabularx}{\linewidth}{>{\raggedright}p{3.2cm} >{\raggedright}p{4.6cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Objective} & \textbf{Technology} & \textbf{Expected contribution} \\
+\midrule
+Mobile app & React Native (TypeScript) & Recording, live feedback, lessons and progress on the phone \\
+Backend and cloud & NestJS, Google Cloud, Cloudflare R2 & Sessions, results and progress with no servers to maintain \\
+Word checking & Python, pretrained speech model (Module 1) & Missed and wrong words flagged as the learner recites \\
+Tajweed checking & Python, phoneme-level models (Module 2) & Rule-level notes with a confidence level \\
+Learning support & Lessons, quizzes, memorization levels & Mistakes turned into targeted practice \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ------------------------------------------------------------------
+\section{Proposed System Overview}
+
+\subsection{General System Architecture}
+The system consists of three programs: the mobile app, one backend, and an AI service with one
+entry point per module (Figure~\ref{fig:architecture}). The app records the learner and sends the
+audio to the backend over one WebSocket connection per session. The backend passes the audio to
+Module~1, which returns the words it heard, so missed or wrong words appear immediately. Each time
+the learner stops, the recorded part is uploaded to cloud storage and a tajweed-checking job is
+queued for Module~2. When the result is ready, the backend saves it and notifies the app.
+Table~\ref{tab:subsystems} summarizes the main subsystems.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=1.1cm, text width=3.1cm, font=\small},
+  plan/.style={box, dashed},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  lbl/.style={font=\scriptsize, midway, fill=white, inner sep=1pt}
+]
+\node[box] (app) {Mobile app\\(React Native)};
+\node[box, right=2.4cm of app] (api) {Backend\\(NestJS, Cloud Run)};
+\node[box, above right=0.4cm and 2.2cm of api] (m1) {AI Module 1\\words, live};
+\node[box, below right=0.4cm and 2.2cm of api] (m2) {AI Module 2\\tajweed};
+\node[box, below=1.4cm of api] (q) {Job queue\\(Cloud Tasks)};
+\node[box, below=1.4cm of app] (r2) {Audio storage\\(Cloudflare R2)};
+\node[box, above=1.2cm of api] (db) {Database\\(PostgreSQL)};
+
+\draw[arr, <->] (app) -- node[lbl]{WebSocket} (api);
+\draw[arr, <->] (api) -- node[lbl, sloped]{live audio / words} (m1);
+\draw[arr] (api) -- node[lbl]{job} (q);
+\draw[arr] (q) -| node[lbl, pos=0.25]{dispatch} (m2);
+\draw[arr] (app) -- node[lbl]{upload clip} (r2);
+\draw[arr] (r2.south) -- ++(0,-0.6) -| node[lbl, pos=0.25]{read audio} ([xshift=6mm]m2.south);
+\draw[arr, <->] (api) -- (db);
+\draw[arr, dashed] (m2) -- node[lbl, sloped]{result} (api);
+\end{tikzpicture}
+\caption{General architecture of the proposed system. Dashed arrows are parts of the design that are
+still under review.}
+\label{fig:architecture}
+\end{figure}
+
+\begin{table}[ht]
+\centering
+\caption{Main proposed subsystems.}
+\label{tab:subsystems}
+\begin{tabularx}{\linewidth}{>{\raggedright}p{2.6cm} >{\raggedright}p{4.2cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Subsystem} & \textbf{Main components} & \textbf{Main function} \\
+\midrule
+Mobile app & Recite, Learn, My Progress screens; recorder; offline lesson cache & Record, show live feedback and results, teach and track progress \\
+Backend & Recitation, Content, Progress, Storage, Auth modules & Sessions, results, progress, real-time delivery \\
+AI Module 1 & Pretrained speech model & Check each word live \\
+AI Module 2 & Alignment, rule scoring & Check tajweed rules with confidence \\
+Content & QUL Mushaf text, Quranic Phonemizer & Expected sounds and rules for every ayah \\
+Cloud services & Cloud Run, Cloud Tasks, PostgreSQL, R2, CDN & Run, store and deliver without managing servers \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Mobile Application}
+The app has four main areas: \emph{Recite} (\ar{تصحيح التلاوة}), \emph{Memorize}
+(\ar{الحفظ والتسميع}), \emph{Learn} (\ar{الدروس والاختبارات}), and \emph{My Progress}
+(\ar{تقدّمي}), reached from a home screen. Section~\ref{sec:features} describes each feature in
+detail.
+
+\subsection{Backend}
+The backend is a NestJS modular monolith: one deployable service divided into modules for
+recitation sessions and results, content and lessons, progress, storage links, and accounts. It
+runs on Google Cloud Run, which starts more copies as traffic grows.
+
+\subsection{AI Service}
+The AI is written in Python and starts from pretrained speech models rather than training from
+scratch. \emph{Module~1} checks the words live. \emph{Module~2} checks tajweed: it compares what was
+recited with the expected sounds and rules of that part of the text and returns each note with its
+rule and a confidence level. Words that Module~1 marked as missed or wrong receive no tajweed notes.
+
+\subsection{Two Recitation Paths}
+In the \emph{reading} path, Module~2 runs after each stop, so tajweed results appear while the
+learner keeps reading. In the \emph{memorization} path, tajweed is checked once after the session,
+and only if the learner turned the tajweed switch on. Module~1 works the same way in both paths.
+
+\subsection{Content Preparation}
+Before launch, an offline job takes the Uthmani Mushaf text from QUL and uses the Quranic Phonemizer
+to produce the expected sounds and tajweed rules for every ayah, which are stored in the database.
+
+% ------------------------------------------------------------------
+\input{chapters/ch1-features}
+
+% ------------------------------------------------------------------
+\section{Project Scope and Methodology}
+
+\subsection{Scope}
+The first version covers the recitation of \ar{حفص عن عاصم}, a limited set of surahs to be confirmed
+by the team, one reference reciter, and learners with an account. Learner recordings are deleted
+automatically at most one day after they are recorded.
+\todo{Confirm which surahs are supported first.}
+
+\subsection{Requirements from the Prototype}
+The team started from an interactive prototype of the app. The prototype was turned into user
+stories, and the gaps it does not show (accounts, privacy, offline use, failures) were added as new
+stories.
+
+\subsection{AI Development}
+The AI team starts from pretrained speech models, fine-tunes them on recitation audio with phoneme
+labels, and evaluates them on public Quranic recitation benchmarks such as QuranMB and
+Iqra'Eval \cite{elkheir2025quranmb, elkheir2025iqraeval} before integration.
+
+\subsection{Agile Development}
+Work is organized in two-week sprints. Each service has its own repository in the team's GitHub
+organization, every change goes through a reviewed pull request, and sprint goals are tracked on a
+shared project board.
+
+\subsection{Testing and Evaluation}
+The accuracy of both AI modules will be measured on held-out data and with real learners, and the
+results will be reviewed by a tajweed teacher. Failures and limitations will be reported.
+
+% ------------------------------------------------------------------
+\section{Project Contributions and Expected Outcomes}
+The expected contributions below are intended outcomes, not verified achievements.
+
+\subsection{Word and Tajweed Feedback on the Word}
+Live word checking and rule-level tajweed notes shown on the exact word, each with its confidence.
+
+\subsection{Honest Feedback}
+Low-confidence notes are shown as suggestions and do not lower the score, and a rule the AI cannot
+judge is shown as ``not assessed'', never as correct.
+
+\subsection{From Mistake to Practice}
+Each note links to the lesson and practice of its rule, and the learner's most frequent mistakes
+drive suggested lessons.
+
+\subsection{Memorization Support}
+A hidden-text memorization mode with hints, memorization levels, and review reminders.
+
+% ------------------------------------------------------------------
+\section{Project Requirements}
+
+\subsection{Hardware Requirements}
+An Android smartphone with a microphone for learners. For development, the team's own computers.
+AI training and inference use cloud GPUs.
+
+\subsection{Software and Development Tools}
+React Native and TypeScript for the app; NestJS and TypeScript for the backend; Python, PyTorch and
+FastAPI for the AI; Hugging Face for model hosting; Git and GitHub for collaboration; and \LaTeX{}
+for this report.
+
+\subsection{Cloud Services}
+Google Cloud Run, Google Cloud Tasks, a managed PostgreSQL database, Cloudflare R2 for audio storage,
+and Cloudflare CDN for reciter audio and lessons.
+\todo{Update after the infrastructure decisions (v3 review) are closed.}
+
+\subsection{Data Requirements}
+The Uthmani Mushaf text (QUL), the Quranic Phonemizer for expected sounds and rules, recitation audio
+with labels for training (such as EveryAyah), and reciter audio with word timings.
+
+% ------------------------------------------------------------------
+\section{Project Limitations and Challenges}
+Automatic feedback will not always be correct, so the app supports practice and does not replace a
+teacher. Recognition can be affected by background noise, microphone quality, and differences
+between reciters' voices. Some tajweed rules depend on subtle differences in sound and duration
+that are hard to judge reliably, which is why every note carries a confidence level and some rules
+may be reported as ``not assessed''. Public labelled data for tajweed mistakes is limited. Live
+checking requires a stable internet connection, and cloud GPU time has a cost that must be measured
+early. These issues will be assessed through experiments in the later chapters.
+
+% ------------------------------------------------------------------
+\section{Organization of the Report}
+The organization below is provisional. Chapter~\ref{ch:introduction} presents the problem,
+objectives, and proposed system. Chapter~\ref{ch:literature} reviews tajweed rules, speech
+recognition for Quranic recitation, mispronunciation detection, and existing Quran learning apps.
+Chapter~3 describes the system design. Chapter~4 presents the implementation and test results.
+Chapter~5 concludes the report and proposes future work.
